@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tablero Compensación Organizacional</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pink: #E8006E;
+    --pink-light: #FF4D9E;
+    --pink-pale: #FFE6F3;
+    --dark: #1A1A2E;
+    --mid: #2D2D44;
+    --gray: #8C8CAA;
+    --light: #F5F5FA;
+    --white: #FFFFFF;
+    --green: #00C48C;
+    --amber: #FFB020;
+    --red: #E53E3E;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--dark);
+    color: var(--dark);
+    min-height: 100vh;
+  }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    background: var(--dark);
+    padding: 0 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .topbar-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 2px;
+    color: var(--white);
+    white-space: nowrap;
+  }
+  .topbar-logo span { color: var(--pink); }
+  .topbar-divider {
+    width: 1px; height: 24px;
+    background: rgba(255,255,255,0.15);
+  }
+  .topbar-nav {
+    display: flex;
+    gap: 4px;
+  }
+  .nav-btn {
+    background: transparent;
+    border: none;
+    color: rgba(255,255,255,0.5);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 6px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all .18s;
+    white-space: nowrap;
+    letter-spacing: 0.3px;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.08); color: var(--white); }
+  .nav-btn.active {
+    background: var(--pink);
+    color: var(--white);
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .filter-pill {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: rgba(255,255,255,0.6);
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 100px;
+    font-family: 'DM Mono', monospace;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .filter-pill:hover { border-color: var(--pink); color: var(--pink-light); }
+
+  /* ── MAIN CANVAS ── */
+  .canvas {
+    background: #F0F0F8;
+    min-height: calc(100vh - 56px);
+    padding: 20px 24px;
+  }
+
+  /* ── PAGES ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── KPI ROW ── */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .kpi-card {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 16px 18px 14px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+    position: relative;
+    overflow: hidden;
+    transition: box-shadow .2s;
+  }
+  .kpi-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+  .kpi-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--pink);
+  }
+  .kpi-card.green::after { background: var(--green); }
+  .kpi-card.amber::after { background: var(--amber); }
+  .kpi-card.red::after { background: var(--red); }
+  .kpi-card.neutral::after { background: var(--gray); }
+  .kpi-label {
+    font-size: 10px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--gray);
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .kpi-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    color: var(--dark);
+    line-height: 1;
+    letter-spacing: 1px;
+  }
+  .kpi-value.green { color: var(--green); }
+  .kpi-value.amber { color: var(--amber); }
+  .kpi-value.red { color: var(--red); }
+  .kpi-sub {
+    font-size: 11px;
+    color: var(--gray);
+    margin-top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .trend-up { color: var(--green); font-weight: 600; }
+  .trend-down { color: var(--red); font-weight: 600; }
+  .trend-neutral { color: var(--gray); }
+
+  /* ── GRID LAYOUTS ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .grid-3-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 14px; margin-bottom: 14px; }
+
+  /* ── CHART BOX ── */
+  .box {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+  }
+  .box-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--dark);
+    letter-spacing: 0.3px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .box-badge {
+    background: var(--pink-pale);
+    color: var(--pink);
+    font-size: 10px;
+    padding: 2px 9px;
+    border-radius: 100px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .box-badge.red { background: #FFE5E5; color: var(--red); }
+  .box-badge.green { background: #E6FFF6; color: var(--green); }
+  .box-badge.amber { background: #FFF7E6; color: var(--amber); }
+
+  /* ── HORIZONTAL BARS ── */
+  .hbar-list { list-style: none; display: flex; flex-direction: column; gap: 11px; }
+  .hbar-label {
+    font-size: 11px;
+    color: #555;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .hbar-label .val {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--dark);
+    font-weight: 500;
+  }
+  .hbar-track { background: #EBEBF5; border-radius: 100px; height: 8px; overflow: hidden; }
+  .hbar-fill { height: 100%; border-radius: 100px; background: var(--pink); }
+  .hbar-fill.green { background: var(--green); }
+  .hbar-fill.amber { background: var(--amber); }
+  .hbar-fill.red { background: var(--red); }
+
+  /* ── DONUT ── */
+  .donut-wrap { display: flex; align-items: center; gap: 18px; }
+  .donut-legend { flex: 1; display: flex; flex-direction: column; gap: 9px; }
+  .legend-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    color: #555;
+    justify-content: space-between;
+  }
+  .legend-left { display: flex; align-items: center; gap: 8px; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .legend-pct { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--dark); font-weight: 500; }
+
+  /* ── TABLE ── */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .data-table th {
+    background: var(--dark);
+    color: var(--white);
+    padding: 9px 13px;
+    text-align: left;
+    font-weight: 500;
+    font-size: 10.5px;
+    letter-spacing: 0.5px;
+  }
+  .data-table th:first-child { border-radius: 6px 0 0 0; }
+  .data-table th:last-child { border-radius: 0 6px 0 0; }
+  .data-table td {
+    padding: 8px 13px;
+    border-bottom: 1px solid #F0F0F8;
+    color: var(--dark);
+    font-size: 12px;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:nth-child(even) td { background: #FAFAFD; }
+  .data-table tfoot td {
+    background: #F0F0F8;
+    font-weight: 700;
+    font-size: 12px;
+    border-top: 2px solid var(--pink);
+  }
+  .data-table .center { text-align: center; }
+  .status-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .status-dot.green { background: var(--green); }
+  .status-dot.amber { background: var(--amber); }
+  .status-dot.red { background: var(--red); }
+
+  /* ── ALERT STRIP ── */
+  .alert-strip {
+    background: linear-gradient(90deg, #FFF0F6 0%, #FFE6F3 100%);
+    border: 1px solid rgba(232,0,110,0.2);
+    border-radius: 10px;
+    padding: 13px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 14px;
+    cursor: pointer;
+    transition: box-shadow .2s;
+  }
+  .alert-strip:hover { box-shadow: 0 3px 16px rgba(232,0,110,0.15); }
+  .alert-icon { font-size: 20px; flex-shrink: 0; }
+  .alert-text strong { display: block; font-size: 12.5px; font-weight: 700; color: var(--pink); margin-bottom: 2px; }
+  .alert-text span { font-size: 11px; color: var(--gray); }
+  .alert-action {
+    margin-left: auto;
+    background: var(--pink);
+    color: white;
+    border-radius: 8px;
+    padding: 7px 16px;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: background .15s;
+  }
+  .alert-action:hover { background: #B0005C; }
+
+  /* ── TEAM CARDS ── */
+  .team-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .team-card {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 18px 14px 14px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+    text-align: center;
+    border-top: 3px solid var(--pink);
+    transition: box-shadow .2s;
+  }
+  .team-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+  .team-card.warning { border-top-color: var(--red); }
+  .team-avatar {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: var(--pink);
+    color: var(--white);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 10px;
+  }
+  .team-name { font-size: 12.5px; font-weight: 600; margin-bottom: 1px; }
+  .team-role { font-size: 10px; color: var(--gray); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .team-stats { display: flex; justify-content: space-around; padding-top: 10px; border-top: 1px solid #F0F0F8; }
+  .team-stat { text-align: center; }
+  .team-stat-val { font-family: 'Bebas Neue', sans-serif; font-size: 22px; color: var(--dark); line-height: 1; }
+  .team-stat-val.green { color: var(--green); }
+  .team-stat-val.amber { color: var(--amber); }
+  .team-stat-val.red { color: var(--red); }
+  .team-stat-lbl { font-size: 9px; color: var(--gray); letter-spacing: 0.5px; text-transform: uppercase; margin-top: 2px; }
+
+  /* ── GAUGE ROW ── */
+  .gauge-row { display: flex; gap: 10px; }
+  .gauge-item { flex: 1; text-align: center; padding: 12px 6px; }
+  .gauge-name { font-size: 10px; color: var(--gray); margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gauge-val { font-family: 'Bebas Neue', sans-serif; font-size: 26px; line-height: 1; }
+  .gauge-val.green { color: var(--green); }
+  .gauge-val.amber { color: var(--amber); }
+  .gauge-val.red { color: var(--red); }
+  .gauge-bar-track { background: #EBEBF5; border-radius: 4px; height: 5px; margin-top: 7px; overflow: hidden; }
+  .gauge-bar-fill { height: 100%; border-radius: 4px; }
+
+  /* ── PENDING BADGES ── */
+  .badge-fuera {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 100px;
+    font-size: 10.5px;
+    font-weight: 600;
+    background: #FFE5E5;
+    color: var(--red);
+    white-space: nowrap;
+  }
+  .badge-tiempo {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 100px;
+    font-size: 10.5px;
+    font-weight: 600;
+    background: #E6FFF6;
+    color: var(--green);
+    white-space: nowrap;
+  }
+
+  /* ── SECTION LABEL ── */
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--pink);
+    margin-bottom: 12px;
+  }
+
+  /* ── LEGEND ROW ── */
+  .color-legend {
+    display: flex;
+    gap: 16px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .color-legend-item {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 10.5px; color: var(--gray);
+  }
+  .color-legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+</style>
+</head>
+<body>
+
+<!-- TOP NAVIGATION BAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="topbar-logo">COMPENSACIÓN <span>·</span> INDICADORES</div>
+    <div class="topbar-divider"></div>
+    <nav class="topbar-nav">
+      <button class="nav-btn active" onclick="goTo('p1', this)">Resumen Ejecutivo</button>
+      <button class="nav-btn" onclick="goTo('p2', this)">Tipología</button>
+      <button class="nav-btn" onclick="goTo('p3', this)">Equipo</button>
+      <button class="nav-btn" onclick="goTo('p4', this)">Alertas</button>
+    </nav>
+  </div>
+  <div class="topbar-right">
+    <div class="filter-pill">Año: Todos</div>
+    <div class="filter-pill">Mes: Todos</div>
+    <div class="filter-pill">Enlace: Todos</div>
+    <div class="filter-pill">✕ Limpiar</div>
+  </div>
+</div>
+
+<!-- CANVAS -->
+<div class="canvas">
+
+  <!-- ════════════════════════════════════════
+       PAGE 1 · RESUMEN EJECUTIVO
+  ════════════════════════════════════════ -->
+  <div class="page active" id="p1">
+
+    <!-- KPIs -->
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-label">Solicitudes Asignadas</div>
+        <div class="kpi-value">585</div>
+        <div class="kpi-sub"><span class="trend-up">▲ +36</span>&nbsp;vs mes anterior</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Solicitudes Cerradas</div>
+        <div class="kpi-value green">575</div>
+        <div class="kpi-sub"><span class="trend-up">▲ +27</span>&nbsp;vs mes anterior</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Cumplimiento ANS</div>
+        <div class="kpi-value green">95%</div>
+        <div class="kpi-sub">Meta: 90% &nbsp;✅ Logrado</div>
+      </div>
+      <div class="kpi-card neutral">
+        <div class="kpi-label">Duración Prom. Cierre</div>
+        <div class="kpi-value">4,02</div>
+        <div class="kpi-sub">días &nbsp;·&nbsp; ANS prom: 10,15d</div>
+      </div>
+      <div class="kpi-card red">
+        <div class="kpi-label">Pendientes × Cerrar</div>
+        <div class="kpi-value amber">10</div>
+        <div class="kpi-sub"><span class="trend-down">40%</span>&nbsp;por fuera ANS</div>
+      </div>
+    </div>
+
+    <!-- Alert -->
+    <div class="alert-strip" onclick="goTo('p4', document.querySelectorAll('.nav-btn')[3])">
+      <div class="alert-icon">⚠️</div>
+      <div class="alert-text">
+        <strong>4 solicitudes VENCIDAS fuera de ANS requieren acción inmediata</strong>
+        <span>Tipología: Publicación Sistema Normativo · Enlace: Elizabeth Avendaño</span>
+      </div>
+      <button class="alert-action">Ver Alertas →</button>
+    </div>
+
+    <!-- Charts row -->
+    <div class="grid-3-1">
+      <!-- Evolución mensual -->
+      <div class="box">
+        <div class="box-title">
+          Evolución Mensual · Solicitudes Asignadas vs. Cerradas
+          <span class="box-badge">2024</span>
+        </div>
+        <svg viewBox="0 0 560 175" xmlns="http://www.w3.org/2000/svg" style="width:100%">
+          <!-- Grid -->
+          <line x1="44" y1="20" x2="44" y2="145" stroke="#E8E8F0" stroke-width="1"/>
+          <line x1="44" y1="145" x2="555" y2="145" stroke="#E8E8F0" stroke-width="1"/>
+          <line x1="44" y1="105" x2="555" y2="105" stroke="#EEEEF8" stroke-width="1" stroke-dasharray="4,3"/>
+          <line x1="44" y1="65" x2="555" y2="65" stroke="#EEEEF8" stroke-width="1" stroke-dasharray="4,3"/>
+          <line x1="44" y1="25" x2="555" y2="25" stroke="#EEEEF8" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="38" y="148" text-anchor="end" font-size="9" fill="#AAAACC">0</text>
+          <text x="38" y="108" text-anchor="end" font-size="9" fill="#AAAACC">40</text>
+          <text x="38" y="68" text-anchor="end" font-size="9" fill="#AAAACC">80</text>
+          <text x="38" y="28" text-anchor="end" font-size="9" fill="#AAAACC">120</text>
+          <!-- Asignadas bars -->
+          <rect x="54"  y="131" width="20" height="14" rx="3" fill="#E8006E" opacity="0.75"/>
+          <rect x="96"  y="138" width="20" height="7"  rx="3" fill="#E8006E" opacity="0.75"/>
+          <rect x="138" y="141" width="20" height="4"  rx="3" fill="#E8006E" opacity="0.75"/>
+          <rect x="180" y="97"  width="20" height="48" rx="3" fill="#E8006E" opacity="0.75"/>
+          <rect x="222" y="102" width="20" height="43" rx="3" fill="#E8006E" opacity="0.75"/>
+          <rect x="264" y="119" width="20" height="26" rx="3" fill="#E8006E" opacity="0.75"/>
+          <rect x="306" y="109" width="20" height="36" rx="3" fill="#E8006E" opacity="0.75"/>
+          <rect x="348" y="134" width="20" height="11" rx="3" fill="#E8006E" opacity="0.75"/>
+          <rect x="390" y="121" width="20" height="24" rx="3" fill="#E8006E" opacity="0.75"/>
+          <rect x="432" y="119" width="20" height="26" rx="3" fill="#E8006E" opacity="0.75"/>
+          <rect x="474" y="121" width="20" height="24" rx="3" fill="#E8006E" opacity="0.4"/>
+          <rect x="516" y="117" width="20" height="28" rx="3" fill="#E8006E" opacity="0.4"/>
+          <!-- Cerradas line -->
+          <polyline points="64,132 106,139 148,142 190,100 232,105 274,122 316,113 358,136 400,124 442,122 484,124 526,120"
+            fill="none" stroke="#1A1A2E" stroke-width="2.5" stroke-linejoin="round"/>
+          <circle cx="64"  cy="132" r="3.5" fill="#1A1A2E"/>
+          <circle cx="106" cy="139" r="3.5" fill="#1A1A2E"/>
+          <circle cx="148" cy="142" r="3.5" fill="#1A1A2E"/>
+          <circle cx="190" cy="100" r="3.5" fill="#1A1A2E"/>
+          <circle cx="232" cy="105" r="3.5" fill="#1A1A2E"/>
+          <circle cx="274" cy="122" r="3.5" fill="#1A1A2E"/>
+          <circle cx="316" cy="113" r="3.5" fill="#1A1A2E"/>
+          <circle cx="358" cy="136" r="3.5" fill="#1A1A2E"/>
+          <circle cx="400" cy="124" r="3.5" fill="#1A1A2E"/>
+          <circle cx="442" cy="122" r="3.5" fill="#1A1A2E"/>
+          <circle cx="484" cy="124" r="3.5" fill="#1A1A2E" opacity="0.4"/>
+          <circle cx="526" cy="120" r="3.5" fill="#1A1A2E" opacity="0.4"/>
+          <!-- Month labels -->
+          <text x="64"  y="160" text-anchor="middle" font-size="8.5" fill="#AAAACC">Ene</text>
+          <text x="106" y="160" text-anchor="middle" font-size="8.5" fill="#AAAACC">Feb</text>
+          <text x="148" y="160" text-anchor="middle" font-size="8.5" fill="#AAAACC">Mar</text>
+          <text x="190" y="160" text-anchor="middle" font-size="8.5" fill="#AAAACC">Abr</text>
+          <text x="232" y="160" text-anchor="middle" font-size="8.5" fill="#AAAACC">May</text>
+          <text x="274" y="160" text-anchor="middle" font-size="8.5" fill="#AAAACC">Jun</text>
+          <text x="316" y="160" text-anchor="middle" font-size="8.5" fill="#AAAACC">Jul</text>
+          <text x="358" y="160" text-anchor="middle" font-size="8.5" fill="#AAAACC">Ago</text>
+          <text x="400" y="160" text-anchor="middle" font-size="8.5" fill="#AAAACC">Sep</text>
+          <text x="442" y="160" text-anchor="middle" font-size="8.5" fill="#AAAACC">Oct</text>
+          <text x="484" y="160" text-anchor="middle" font-size="8.5" fill="#AAAACC" opacity="0.5">Nov</text>
+          <text x="526" y="160" text-anchor="middle" font-size="8.5" fill="#AAAACC" opacity="0.5">Dic</text>
+          <!-- Legend -->
+          <rect x="46" y="14" width="10" height="10" rx="2" fill="#E8006E" opacity="0.75"/>
+          <text x="60" y="23" font-size="9" fill="#666">Asignadas</text>
+          <line x1="118" y1="19" x2="134" y2="19" stroke="#1A1A2E" stroke-width="2.5"/>
+          <circle cx="126" cy="19" r="3" fill="#1A1A2E"/>
+          <text x="138" y="23" font-size="9" fill="#666">Cerradas</text>
+        </svg>
+      </div>
+
+      <!-- Donut estado pendientes -->
+      <div class="box">
+        <div class="box-title">Estado Solicitudes Activas</div>
+        <div class="donut-wrap" style="flex-direction: column; gap: 16px;">
+          <svg viewBox="0 0 110 110" width="100" style="display:block; margin: 0 auto;">
+            <circle cx="55" cy="55" r="42" fill="none" stroke="#EBEBF5" stroke-width="16"/>
+            <circle cx="55" cy="55" r="42" fill="none" stroke="#00C48C" stroke-width="16"
+              stroke-dasharray="158 264" stroke-dashoffset="66" stroke-linecap="round"/>
+            <circle cx="55" cy="55" r="42" fill="none" stroke="#E53E3E" stroke-width="16"
+              stroke-dasharray="106 264" stroke-dashoffset="-92" stroke-linecap="round"/>
+            <text x="55" y="51" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1A2E" font-family="'Bebas Neue', sans-serif" letter-spacing="1">10</text>
+            <text x="55" y="64" text-anchor="middle" font-size="7.5" fill="#AAAACC">pendientes</text>
+          </svg>
+          <div class="donut-legend">
+            <div class="legend-row">
+              <div class="legend-left"><div class="legend-dot" style="background:var(--green)"></div>A tiempo</div>
+              <div class="legend-pct">6 · 60%</div>
+            </div>
+            <div class="legend-row">
+              <div class="legend-left"><div class="legend-dot" style="background:var(--red)"></div>Por fuera ANS</div>
+              <div class="legend-pct">4 · 40%</div>
+            </div>
+            <div class="legend-row">
+              <div class="legend-left"><div class="legend-dot" style="background:var(--amber)"></div>Próx. a vencer</div>
+              <div class="legend-pct">0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top tipologías + ANS global -->
+    <div class="grid-2">
+      <div class="box">
+        <div class="box-title">Top 5 Tipologías · Volumen Cerrado</div>
+        <ul class="hbar-list">
+          <li><div class="hbar-label">Informe planta / Gasto nómina<span class="val">196</span></div><div class="hbar-track"><div class="hbar-fill" style="width:98%"></div></div></li>
+          <li><div class="hbar-label">Validación movilidad en vacante<span class="val">66</span></div><div class="hbar-track"><div class="hbar-fill" style="width:33%"></div></div></li>
+          <li><div class="hbar-label">Análisis política salarial<span class="val">50</span></div><div class="hbar-track"><div class="hbar-fill" style="width:25%"></div></div></li>
+          <li><div class="hbar-label">Análisis apoyo temporal<span class="val">39</span></div><div class="hbar-track"><div class="hbar-fill" style="width:20%"></div></div></li>
+          <li><div class="hbar-label">Análisis caso restricción salud<span class="val">34</span></div><div class="hbar-track"><div class="hbar-fill" style="width:17%"></div></div></li>
+        </ul>
+      </div>
+      <div class="box">
+        <div class="box-title">% ANS por Tipología · Top 5 Volumen</div>
+        <ul class="hbar-list">
+          <li><div class="hbar-label">Análisis apoyo temporal<span class="val" style="color:var(--green)">100%</span></div><div class="hbar-track"><div class="hbar-fill green" style="width:100%"></div></div></li>
+          <li><div class="hbar-label">Validación movilidad vacante<span class="val" style="color:var(--green)">100%</span></div><div class="hbar-track"><div class="hbar-fill green" style="width:100%"></div></div></li>
+          <li><div class="hbar-label">Informe planta / Gasto nómina<span class="val" style="color:var(--green)">94%</span></div><div class="hbar-track"><div class="hbar-fill green" style="width:94%"></div></div></li>
+          <li><div class="hbar-label">Análisis caso restricción salud<span class="val" style="color:var(--green)">97%</span></div><div class="hbar-track"><div class="hbar-fill green" style="width:97%"></div></div></li>
+          <li><div class="hbar-label">Análisis política salarial<span class="val" style="color:var(--amber)">82%</span></div><div class="hbar-track"><div class="hbar-fill amber" style="width:82%"></div></div></li>
+        </ul>
+      </div>
+    </div>
+
+  </div><!-- /p1 -->
+
+
+  <!-- ════════════════════════════════════════
+       PAGE 2 · TIPOLOGÍA
+  ════════════════════════════════════════ -->
+  <div class="page" id="p2">
+
+    <div class="kpi-row" style="grid-template-columns: repeat(4,1fr);">
+      <div class="kpi-card neutral"><div class="kpi-label">Tipologías con datos</div><div class="kpi-value">18</div></div>
+      <div class="kpi-card green"><div class="kpi-label">ANS ≥ 90%</div><div class="kpi-value green">13</div></div>
+      <div class="kpi-card amber"><div class="kpi-label">ANS 80–89%</div><div class="kpi-value amber">2</div></div>
+      <div class="kpi-card red"><div class="kpi-label">ANS &lt; 80%</div><div class="kpi-value red">3</div><div class="kpi-sub">Requieren atención</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="box">
+        <div class="box-title">Volumen por Tipología · Solicitudes Cerradas</div>
+        <ul class="hbar-list">
+          <li><div class="hbar-label">Informe planta/Gasto nómina/Pol. salarial<span class="val">196</span></div><div class="hbar-track"><div class="hbar-fill" style="width:98%"></div></div></li>
+          <li><div class="hbar-label">Validación movilidad empleado en vacante<span class="val">66</span></div><div class="hbar-track"><div class="hbar-fill" style="width:33%"></div></div></li>
+          <li><div class="hbar-label">Análisis política salarial<span class="val">50</span></div><div class="hbar-track"><div class="hbar-fill" style="width:25%"></div></div></li>
+          <li><div class="hbar-label">Análisis apoyo temporal<span class="val">39</span></div><div class="hbar-track"><div class="hbar-fill" style="width:20%"></div></div></li>
+          <li><div class="hbar-label">Análisis caso restricción salud<span class="val">34</span></div><div class="hbar-track"><div class="hbar-fill" style="width:17%"></div></div></li>
+          <li><div class="hbar-label">Publicación Sistema Normativo<span class="val">32</span></div><div class="hbar-track"><div class="hbar-fill" style="width:16%"></div></div></li>
+          <li><div class="hbar-label">Valoración de Cargo<span class="val">31</span></div><div class="hbar-track"><div class="hbar-fill" style="width:16%"></div></div></li>
+          <li><div class="hbar-label">Traslado masivo<span class="val">24</span></div><div class="hbar-track"><div class="hbar-fill" style="width:12%"></div></div></li>
+        </ul>
+      </div>
+      <div class="box">
+        <div class="box-title">% ANS Cumplido por Tipología</div>
+        <ul class="hbar-list">
+          <li><div class="hbar-label">Análisis apoyo temporal<span class="val" style="color:var(--green)">100%</span></div><div class="hbar-track"><div class="hbar-fill green" style="width:100%"></div></div></li>
+          <li><div class="hbar-label">Validación movilidad vacante<span class="val" style="color:var(--green)">100%</span></div><div class="hbar-track"><div class="hbar-fill green" style="width:100%"></div></div></li>
+          <li><div class="hbar-label">Traslado masivo<span class="val" style="color:var(--green)">96%</span></div><div class="hbar-track"><div class="hbar-fill green" style="width:96%"></div></div></li>
+          <li><div class="hbar-label">Análisis caso restricción salud<span class="val" style="color:var(--green)">97%</span></div><div class="hbar-track"><div class="hbar-fill green" style="width:97%"></div></div></li>
+          <li><div class="hbar-label">Informe planta / Gasto nómina<span class="val" style="color:var(--green)">94%</span></div><div class="hbar-track"><div class="hbar-fill green" style="width:94%"></div></div></li>
+          <li><div class="hbar-label">Análisis política salarial<span class="val" style="color:var(--amber)">82%</span></div><div class="hbar-track"><div class="hbar-fill amber" style="width:82%"></div></div></li>
+          <li><div class="hbar-label">Análisis programación<span class="val" style="color:var(--amber)">80%</span></div><div class="hbar-track"><div class="hbar-fill amber" style="width:80%"></div></div></li>
+          <li><div class="hbar-label">Encuesta Salarial<span class="val" style="color:var(--red)">57%</span></div><div class="hbar-track"><div class="hbar-fill red" style="width:57%"></div></div></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">Tabla Consolidada · Indicadores por Tipología — Solicitudes Cerradas</div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Tipología de Acompañamiento</th>
+            <th class="center">Cerradas</th>
+            <th class="center">ANS (días)</th>
+            <th class="center">Duración Prom.</th>
+            <th class="center">% Con ANS</th>
+            <th class="center">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Informe planta / Gasto nómina / Política salarial</td><td class="center">196</td><td class="center">5</td><td class="center">2,20</td><td class="center">94 %</td><td class="center"><span class="status-dot green"></span></td></tr>
+          <tr><td>Validación movilidad empleado en vacante</td><td class="center">66</td><td class="center">5</td><td class="center">—</td><td class="center">100 %</td><td class="center"><span class="status-dot green"></span></td></tr>
+          <tr><td>Análisis política salarial</td><td class="center">50</td><td class="center">15</td><td class="center">8,84</td><td class="center">82 %</td><td class="center"><span class="status-dot amber"></span></td></tr>
+          <tr><td>Análisis apoyo temporal</td><td class="center">39</td><td class="center">15</td><td class="center">3,05</td><td class="center">100 %</td><td class="center"><span class="status-dot green"></span></td></tr>
+          <tr><td>Análisis caso restricción salud</td><td class="center">34</td><td class="center">10</td><td class="center">2,35</td><td class="center">97 %</td><td class="center"><span class="status-dot green"></span></td></tr>
+          <tr><td>Publicación Sistema Normativo</td><td class="center">32</td><td class="center">5</td><td class="center">—</td><td class="center">84 %</td><td class="center"><span class="status-dot amber"></span></td></tr>
+          <tr><td>Valoración de Cargo</td><td class="center">31</td><td class="center">5</td><td class="center">—</td><td class="center">100 %</td><td class="center"><span class="status-dot green"></span></td></tr>
+          <tr><td>Traslado masivo</td><td class="center">24</td><td class="center">5</td><td class="center">—</td><td class="center">96 %</td><td class="center"><span class="status-dot green"></span></td></tr>
+          <tr><td>Modificación Compensación Salarial</td><td class="center">15</td><td class="center">20</td><td class="center">6,00</td><td class="center">100 %</td><td class="center"><span class="status-dot green"></span></td></tr>
+          <tr><td>Entrega información descripción cargo</td><td class="center">15</td><td class="center">5</td><td class="center">1,00</td><td class="center">100 %</td><td class="center"><span class="status-dot green"></span></td></tr>
+          <tr><td>Análisis modificación ceco</td><td class="center">14</td><td class="center">5</td><td class="center">1,43</td><td class="center">100 %</td><td class="center"><span class="status-dot green"></span></td></tr>
+          <tr><td>Proyección Gasto Nómina</td><td class="center">18</td><td class="center">30</td><td class="center">4,50</td><td class="center">100 %</td><td class="center"><span class="status-dot green"></span></td></tr>
+          <tr><td>Encuesta Salarial</td><td class="center">7</td><td class="center">30</td><td class="center">27,14</td><td class="center">57 %</td><td class="center"><span class="status-dot red"></span></td></tr>
+          <tr><td>Modificación Tipo Contrato</td><td class="center">9</td><td class="center">10</td><td class="center">2,56</td><td class="center">100 %</td><td class="center"><span class="status-dot green"></span></td></tr>
+          <tr><td>Actualización escala salarial</td><td class="center">2</td><td class="center">—</td><td class="center">2,00</td><td class="center">67 %</td><td class="center"><span class="status-dot red"></span></td></tr>
+        </tbody>
+        <tfoot>
+          <tr><td><strong>TOTAL</strong></td><td class="center"><strong>575</strong></td><td class="center"><strong>10,15</strong></td><td class="center"><strong>4,02</strong></td><td class="center"><strong>95 %</strong></td><td class="center"><span class="status-dot green"></span></td></tr>
+        </tfoot>
+      </table>
+      <div class="color-legend" style="margin-top:12px;">
+        <div class="color-legend-item"><div class="color-legend-dot" style="background:var(--green)"></div>≥ 90% (Verde)</div>
+        <div class="color-legend-item"><div class="color-legend-dot" style="background:var(--amber)"></div>80–89% (Amarillo)</div>
+        <div class="color-legend-item"><div class="color-legend-dot" style="background:var(--red)"></div>&lt; 80% (Rojo)</div>
+        <div style="font-size:10.5px; color:var(--gray); margin-left:8px;">% ANS = Solicitudes Cerradas Dentro ANS / Total Solicitudes Cerradas</div>
+      </div>
+    </div>
+
+  </div><!-- /p2 -->
+
+
+  <!-- ════════════════════════════════════════
+       PAGE 3 · EQUIPO
+  ════════════════════════════════════════ -->
+  <div class="page" id="p3">
+
+    <div class="team-grid">
+      <div class="team-card">
+        <div class="team-avatar">AI</div>
+        <div class="team-name">Anshi Idarraga</div>
+        <div class="team-role">Enlace</div>
+        <div class="team-stats">
+          <div class="team-stat"><div class="team-stat-val">224</div><div class="team-stat-lbl">Cerradas</div></div>
+          <div class="team-stat"><div class="team-stat-val green">99%</div><div class="team-stat-lbl">ANS</div></div>
+          <div class="team-stat"><div class="team-stat-val">1,6d</div><div class="team-stat-lbl">Prom.</div></div>
+        </div>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar" style="background:#B0005C">MP</div>
+        <div class="team-name">Melissa Pérez</div>
+        <div class="team-role">Enlace</div>
+        <div class="team-stats">
+          <div class="team-stat"><div class="team-stat-val">208</div><div class="team-stat-lbl">Cerradas</div></div>
+          <div class="team-stat"><div class="team-stat-val amber">91%</div><div class="team-stat-lbl">ANS</div></div>
+          <div class="team-stat"><div class="team-stat-val">—</div><div class="team-stat-lbl">Prom.</div></div>
+        </div>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar" style="background:#6B21A8">SJ</div>
+        <div class="team-name">Stefanny Jaramillo</div>
+        <div class="team-role">Enlace</div>
+        <div class="team-stats">
+          <div class="team-stat"><div class="team-stat-val">60</div><div class="team-stat-lbl">Cerradas</div></div>
+          <div class="team-stat"><div class="team-stat-val green">100%</div><div class="team-stat-lbl">ANS</div></div>
+          <div class="team-stat"><div class="team-stat-val">—</div><div class="team-stat-lbl">Prom.</div></div>
+        </div>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar" style="background:#0369A1">EG</div>
+        <div class="team-name">Erica González</div>
+        <div class="team-role">Enlace</div>
+        <div class="team-stats">
+          <div class="team-stat"><div class="team-stat-val">33</div><div class="team-stat-lbl">Cerradas</div></div>
+          <div class="team-stat"><div class="team-stat-val amber">89%</div><div class="team-stat-lbl">ANS</div></div>
+          <div class="team-stat"><div class="team-stat-val">—</div><div class="team-stat-lbl">Prom.</div></div>
+        </div>
+      </div>
+      <div class="team-card warning">
+        <div class="team-avatar" style="background:var(--red)">EA</div>
+        <div class="team-name">Elizabeth Avendaño</div>
+        <div class="team-role">Enlace</div>
+        <div class="team-stats">
+          <div class="team-stat"><div class="team-stat-val">23</div><div class="team-stat-lbl">Cerradas</div></div>
+          <div class="team-stat"><div class="team-stat-val red">68%</div><div class="team-stat-lbl">ANS</div></div>
+          <div class="team-stat"><div class="team-stat-val red">11</div><div class="team-stat-lbl">Pend.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="box">
+        <div class="box-title">Distribución Carga · Solicitudes Cerradas por Enlace</div>
+        <svg viewBox="0 0 380 130" xmlns="http://www.w3.org/2000/svg" style="width:100%">
+          <text x="5" y="22" font-size="10" fill="#555">Anshi I.</text>
+          <rect x="100" y="10" width="224" height="19" rx="4" fill="#E8006E"/>
+          <text x="330" y="23" font-size="10" fill="#333" font-weight="600">224</text>
+          <text x="5" y="52" font-size="10" fill="#555">Melissa P.</text>
+          <rect x="100" y="40" width="208" height="19" rx="4" fill="#E8006E" opacity="0.75"/>
+          <text x="314" y="53" font-size="10" fill="#333" font-weight="600">208</text>
+          <text x="5" y="82" font-size="10" fill="#555">Stefanny J.</text>
+          <rect x="100" y="70" width="60" height="19" rx="4" fill="#E8006E" opacity="0.5"/>
+          <text x="166" y="83" font-size="10" fill="#333" font-weight="600">60</text>
+          <text x="5" y="112" font-size="10" fill="#555">Erica G.</text>
+          <rect x="100" y="100" width="33" height="19" rx="4" fill="#E8006E" opacity="0.35"/>
+          <text x="139" y="113" font-size="10" fill="#333" font-weight="600">33</text>
+        </svg>
+        <div style="padding: 10px 0 4px; border-top: 1px solid #F0F0F8; margin-top: 8px; display: flex; align-items:center; gap:10px;">
+          <div class="team-avatar" style="width:28px; height:28px; font-size:12px; background:var(--red); flex-shrink:0">EA</div>
+          <div style="font-size:11px; color:var(--gray);">Elizabeth Avendaño tiene <strong style="color:var(--red)">11 solicitudes pendientes</strong> (4 por fuera ANS). Revisar carga.</div>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-title">% ANS Cumplido · Comparativo por Enlace</div>
+        <div class="gauge-row">
+          <div class="gauge-item">
+            <div class="gauge-name">Anshi I.</div>
+            <div class="gauge-val green">99%</div>
+            <div class="gauge-bar-track"><div class="gauge-bar-fill" style="width:99%; background:var(--green)"></div></div>
+          </div>
+          <div class="gauge-item">
+            <div class="gauge-name">Melissa P.</div>
+            <div class="gauge-val amber">91%</div>
+            <div class="gauge-bar-track"><div class="gauge-bar-fill" style="width:91%; background:var(--amber)"></div></div>
+          </div>
+          <div class="gauge-item">
+            <div class="gauge-name">Stefanny J.</div>
+            <div class="gauge-val green">100%</div>
+            <div class="gauge-bar-track"><div class="gauge-bar-fill" style="width:100%; background:var(--green)"></div></div>
+          </div>
+          <div class="gauge-item">
+            <div class="gauge-name">Erica G.</div>
+            <div class="gauge-val amber">89%</div>
+            <div class="gauge-bar-track"><div class="gauge-bar-fill" style="width:89%; background:var(--amber)"></div></div>
+          </div>
+          <div class="gauge-item">
+            <div class="gauge-name">Elizabeth A.</div>
+            <div class="gauge-val red">68%</div>
+            <div class="gauge-bar-track"><div class="gauge-bar-fill" style="width:68%; background:var(--red)"></div></div>
+          </div>
+        </div>
+        <div style="margin-top:16px; background: #EBEBF5; height:1px;"></div>
+        <div class="color-legend" style="margin-top:12px;">
+          <div class="color-legend-item"><div class="color-legend-dot" style="background:var(--green)"></div>≥ 90%</div>
+          <div class="color-legend-item"><div class="color-legend-dot" style="background:var(--amber)"></div>80–89%</div>
+          <div class="color-legend-item"><div class="color-legend-dot" style="background:var(--red)"></div>&lt; 80%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table by enlace -->
+    <div class="box">
+      <div class="box-title">Indicadores por Enlace · Solicitudes Cerradas</div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Enlace</th>
+            <th class="center">Cerradas</th>
+            <th class="center">% Participación</th>
+            <th class="center">ANS Prom. (días)</th>
+            <th class="center">Duración Prom.</th>
+            <th class="center">% ANS</th>
+            <th class="center">Pendientes</th>
+            <th class="center">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Anshi Idarraga</td><td class="center">224</td><td class="center">39,0%</td><td class="center">7,50</td><td class="center">1,64</td><td class="center">99 %</td><td class="center">0</td><td class="center"><span class="status-dot green"></span></td></tr>
+          <tr><td>Melissa Pérez</td><td class="center">208</td><td class="center">36,2%</td><td class="center">—</td><td class="center">—</td><td class="center">91 %</td><td class="center">0</td><td class="center"><span class="status-dot green"></span></td></tr>
+          <tr><td>Stefanny Jaramillo</td><td class="center">60</td><td class="center">10,4%</td><td class="center">—</td><td class="center">—</td><td class="center">100 %</td><td class="center">0</td><td class="center"><span class="status-dot green"></span></td></tr>
+          <tr><td>Erica González</td><td class="center">33</td><td class="center">5,7%</td><td class="center">—</td><td class="center">—</td><td class="center">89 %</td><td class="center">4</td><td class="center"><span class="status-dot amber"></span></td></tr>
+          <tr><td>Elizabeth Avendaño</td><td class="center">23</td><td class="center">4,0%</td><td class="center">—</td><td class="center">—</td><td class="center">68 %</td><td class="center">11</td><td class="center"><span class="status-dot red"></span></td></tr>
+        </tbody>
+        <tfoot>
+          <tr><td><strong>TOTAL</strong></td><td class="center"><strong>575</strong></td><td class="center">100%</td><td class="center">—</td><td class="center">4,02</td><td class="center"><strong>95 %</strong></td><td class="center"><strong>10</strong></td><td class="center"><span class="status-dot green"></span></td></tr>
+        </tfoot>
+      </table>
+    </div>
+
+  </div><!-- /p3 -->
+
+
+  <!-- ════════════════════════════════════════
+       PAGE 4 · ALERTAS Y PENDIENTES
+  ════════════════════════════════════════ -->
+  <div class="page" id="p4">
+
+    <div class="kpi-row" style="grid-template-columns: repeat(3,1fr);">
+      <div class="kpi-card red">
+        <div class="kpi-label">⚠ Por Fuera ANS</div>
+        <div class="kpi-value red">4</div>
+        <div class="kpi-sub">Acción inmediata requerida</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">🕐 A tiempo · En seguimiento</div>
+        <div class="kpi-value amber">6</div>
+        <div class="kpi-sub">Monitorear de cerca</div>
+      </div>
+      <div class="kpi-card neutral">
+        <div class="kpi-label">Total Pendientes</div>
+        <div class="kpi-value">10</div>
+        <div class="kpi-sub">Solicitudes activas sin cerrar</div>
+      </div>
+    </div>
+
+    <div class="box" style="margin-bottom:14px; border-left: 4px solid var(--red);">
+      <div class="box-title">
+        🚨 Solicitudes VENCIDAS · Fuera de ANS — Requieren Acción Inmediata
+        <span class="box-badge red">4 vencidas</span>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Proyecto / Iniciativa</th>
+            <th>Tipología</th>
+            <th class="center">Enlace</th>
+            <th class="center">Estado ANS</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Norma N144 · Accidentes o incidentes de trabajadores directos, contratistas y/o subcontratistas</td>
+            <td>Publicación Sistema Normativo</td>
+            <td class="center">Elizabeth Avendaño</td>
+            <td class="center"><span class="badge-fuera">Por Fuera ANS</span></td>
+          </tr>
+          <tr>
+            <td>Norma N150 · Compensación variable</td>
+            <td>Publicación Sistema Normativo</td>
+            <td class="center">Elizabeth Avendaño</td>
+            <td class="center"><span class="badge-fuera">Por Fuera ANS</span></td>
+          </tr>
+          <tr>
+            <td>Norma N174 · Aplicación y registro de novedades de tiempo y horario en la nómina</td>
+            <td>Publicación Sistema Normativo</td>
+            <td class="center">Elizabeth Avendaño</td>
+            <td class="center"><span class="badge-fuera">Por Fuera ANS</span></td>
+          </tr>
+          <tr>
+            <td>Norma N178 · Encargos</td>
+            <td>Publicación Sistema Normativo</td>
+            <td class="center">Elizabeth Avendaño</td>
+            <td class="center"><span class="badge-fuera">Por Fuera ANS</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="box" style="border-left: 4px solid var(--green);">
+      <div class="box-title">
+        ✅ Solicitudes A Tiempo · En Seguimiento
+        <span class="box-badge green">6 en curso</span>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Proyecto / Iniciativa</th>
+            <th>Tipología</th>
+            <th class="center">Enlace</th>
+            <th class="center">Estado ANS</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>FC535 · Registro de Matrícula Inglés — Instituto de Educación Para el Trabajo y el Desarrollo Humano Comfama</td>
+            <td>Publicación Sistema Normativo</td>
+            <td class="center">Elizabeth Avendaño</td>
+            <td class="center"><span class="badge-tiempo">A tiempo</span></td>
+          </tr>
+          <tr>
+            <td>N179 · Transferencia Interna y Externa de Información Física y Digital</td>
+            <td>Publicación Sistema Normativo</td>
+            <td class="center">Elizabeth Avendaño</td>
+            <td class="center"><span class="badge-tiempo">A tiempo</span></td>
+          </tr>
+          <tr>
+            <td>Solicitud pendiente adicional (1)</td>
+            <td>Por confirmar</td>
+            <td class="center">Erica González</td>
+            <td class="center"><span class="badge-tiempo">A tiempo</span></td>
+          </tr>
+          <tr>
+            <td>Solicitud pendiente adicional (2)</td>
+            <td>Por confirmar</td>
+            <td class="center">Erica González</td>
+            <td class="center"><span class="badge-tiempo">A tiempo</span></td>
+          </tr>
+          <tr>
+            <td>Solicitud pendiente adicional (3)</td>
+            <td>Por confirmar</td>
+            <td class="center">Erica González</td>
+            <td class="center"><span class="badge-tiempo">A tiempo</span></td>
+          </tr>
+          <tr>
+            <td>Solicitud pendiente adicional (4)</td>
+            <td>Por confirmar</td>
+            <td class="center">Erica González</td>
+            <td class="center"><span class="badge-tiempo">A tiempo</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div><!-- /p4 -->
+
+</div><!-- /canvas -->
+
+<script>
+  function goTo(id, btn) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (btn) btn.classList.add('active');
+  }
+
+  // Wire the alert strip click correctly
+  document.querySelector('.alert-strip').addEventListener('click', function() {
+    goTo('p4', document.querySelectorAll('.nav-btn')[3]);
+  });
+</script>
+</body>
+</html>
